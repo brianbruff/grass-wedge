@@ -7,6 +7,20 @@ export const Tag = ({ number, off = false }: { number: number; off?: boolean }) 
   </span>
 )
 
+const NARROW = '(max-width: 760px)'
+
+/** True on a screen too narrow for the wedge to stand upright. Matches the narrow layout in styles.css. */
+export function useNarrow() {
+  const [narrow, setNarrow] = useState(() => matchMedia(NARROW).matches)
+  useEffect(() => {
+    const query = matchMedia(NARROW)
+    const change = () => setNarrow(query.matches)
+    query.addEventListener('change', change)
+    return () => query.removeEventListener('change', change)
+  }, [])
+  return narrow
+}
+
 /** Asks once more before doing something that can't be undone. */
 export function ConfirmButton({ label, confirm, onConfirm, className = 'button' }: {
   label: string; confirm: string; onConfirm: () => void; className?: string

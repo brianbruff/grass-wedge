@@ -15,7 +15,7 @@ backup file to download, so there is no server or account.
 
 - `src/lib/wedge.ts` has all the calculations: the line, averages, growth, suggested cuts and the look ahead
 - `src/lib/example.ts` makes up the example farm
-- `src/WedgeChart.tsx` draws the wedge
+- `src/WedgeChart.tsx` draws the wedge, and `src/WedgeRows.tsx` draws it on its side for phones
 - `src/views/` has the four pages
 
 `npm test` checks the calculations, some against Teagasc's worked examples. `npm run build` puts a static site in `dist/`. Every push to

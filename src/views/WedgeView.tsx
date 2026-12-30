@@ -6,8 +6,9 @@ import type { Farm, Plan } from '../lib/types'
 import {
   buildWedge, grazingOrder, growthBetween, rollForward, sortedWalks, standingOn, suggestCuts, sum, type Wedge,
 } from '../lib/wedge'
-import { Slider, Tag } from '../parts'
+import { Slider, Tag, useNarrow } from '../parts'
 import { WedgeChart } from '../WedgeChart'
+import { WedgeRows } from '../WedgeRows'
 
 const HORIZON = 21
 
@@ -24,6 +25,7 @@ export function WedgeView({ farm, update, go }: { farm: Farm; update: Update; go
   const [date, setDate] = useState<string | null>(null)
   const [day, setDay] = useState(0)
   const [playing, setPlaying] = useState(false)
+  const Drawing = useNarrow() ? WedgeRows : WedgeChart
   const [guess, setGuess] = useState<number | null>(null)
 
   const index = Math.max(0, date ? walks.findIndex((w) => w.date === date) : walks.length - 1)
@@ -117,22 +119,24 @@ export function WedgeView({ farm, update, go }: { farm: Farm; update: Update; go
             <li><i className="key-fence" />Target line</li>
           </ul>
         </div>
-        <WedgeChart
+        <Drawing
           wedge={wedge} numbers={numbers} growth={growth?.byPaddock ?? {}} residual={plan.residual} moving={playing}
-          onClose={(id) => setClosed([id], true)}
+          onClose={(id) => setClosed([id], true)} onReopen={(id) => setClosed([id], false)}
         />
         <div className="ahead">
+          <div className="ahead-play">
           <button
             type="button" className="button button-main"
             onClick={() => { if (day >= HORIZON) setDay(0); setPlaying(!playing) }}
           >
-            {playing ? 'Pause' : 'Play the next 3 weeks'}
+            {playing ? 'Pause' : <>Play<span className="wide-only"> the next 3 weeks</span></>}
           </button>
           <Slider
             label="Look ahead" value={day} min={0} max={HORIZON}
             shown={day === 0 ? 'Day of the walk' : `${plural(day, 'day')} on, ${shortDate(addDays(walk.date, day))}`}
             onChange={(d) => { setPlaying(false); setDay(d) }}
           />
+          </div>
           <Slider
             label="Expected growth" value={expected} min={0} max={120} shown={`${expected} kg DM/ha a day`}
             onChange={setGuess}

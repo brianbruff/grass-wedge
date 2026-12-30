@@ -1,40 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { signed, whole } from './lib/format'
+import { sward } from './lib/sward'
 import type { Wedge } from './lib/wedge'
 
 const GAP = 2
 const SOIL = 58
 
-/** The same ragged edge every time for the same paddock. */
-function random(seed: number) {
-  let s = (seed + 1) * 2654435761
-  return () => {
-    s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9
-    return ((s ^ (s >>> 13)) >>> 0) / 4294967296
-  }
-}
-
-/** Grass from the ground up, its tallest blade exactly at `top`. */
-function sward(width: number, top: number, ground: number, seed: number) {
-  const next = random(seed)
-  const height = ground - top
-  if (height <= 0) return ''
-  const blades = Math.max(3, Math.round(width / 6))
-  const step = width / blades
-  const tallest = Math.floor(blades / 2)
-  const ragged = Math.min(13, height * 0.5)
-  let d = `M0 ${ground}V${top + ragged}`
-  for (let i = 0; i < blades; i++) {
-    const tip = i === tallest ? top : top + next() * ragged * 0.55
-    const lean = (next() - 0.5) * step * 0.9
-    const x = i * step
-    d += `Q${x + step * 0.3} ${tip + ragged * 0.45} ${x + step / 2 + lean} ${tip}`
-    d += `Q${x + step * 0.75} ${tip + ragged * 0.5} ${x + step} ${top + ragged}`
-  }
-  return `${d}V${ground}Z`
-}
-
-interface Props {
+export interface WedgeProps {
   wedge: Wedge
   /** The number on each paddock's tag. */
   numbers: Record<string, number>
@@ -43,9 +15,10 @@ interface Props {
   /** Slide paddocks to their new places as the order changes. */
   moving: boolean
   onClose: (id: string) => void
+  onReopen: (id: string) => void
 }
 
-export function WedgeChart({ wedge, numbers, growth, residual, moving, onClose }: Props) {
+export function WedgeChart({ wedge, numbers, growth, residual, moving, onClose }: WedgeProps) {
   const clip = useId()
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(() => document.documentElement.clientWidth)
@@ -73,13 +46,12 @@ export function WedgeChart({ wedge, numbers, growth, residual, moving, onClose }
     }
   }, [])
 
-  const narrow = width < 760
-  const plot = narrow ? 250 : 430
-  const left = narrow ? 14 : 64
-  const right = narrow ? 14 : 48
+  const plot = 430
+  const left = 64
+  const right = 48
   const { paddocks, preGrazing } = wedge
   const highest = Math.max(1400, preGrazing, ...paddocks.map((p) => p.cover))
-  const max = highest * (narrow ? 1.16 : 1.1)
+  const max = highest * 1.1
   const y = (kg: number) => plot - (kg / max) * plot
   const perHa = (width - left - right) / wedge.area
   let at = left
@@ -92,7 +64,7 @@ export function WedgeChart({ wedge, numbers, growth, residual, moving, onClose }
   const end = bars[bars.length - 1]
   const x1 = start.x + start.w / 2
   const x2 = bars.length > 1 ? end.x + end.w / 2 : start.x + start.w
-  const fence = `M${left - (narrow ? 0 : 10)} ${y(paddocks[0].target)}L${x1} ${y(paddocks[0].target)}L${x2} ${y(paddocks[paddocks.length - 1].target)}`
+  const fence = `M${left - 10} ${y(paddocks[0].target)}L${x1} ${y(paddocks[0].target)}L${x2} ${y(paddocks[paddocks.length - 1].target)}`
   const slope = x2 > x1 ? (y(end.target) - y(start.target)) / (x2 - x1) : 0
   const lineAt = (x: number) => y(start.target) + slope * Math.max(0, x - x1)
   const ticks = [500, 1000, 1500, 2000, 2500, 3000].filter((t) => t < max * 0.97)
@@ -114,7 +86,7 @@ export function WedgeChart({ wedge, numbers, growth, residual, moving, onClose }
         {ticks.map((t) => (
           <g key={t}>
             <line x1={0} x2={width} y1={y(t)} y2={y(t)} className="grid" />
-            <text x={narrow ? width - 6 : 14} y={y(t) - 5} textAnchor={narrow ? 'end' : 'start'} className="tick">{whole(t)}</text>
+            <text x={14} y={y(t) - 5} className="tick">{whole(t)}</text>
           </g>
         ))}
         <rect x={0} y={plot} width={width} height={SOIL} className="soil" />
@@ -147,7 +119,7 @@ export function WedgeChart({ wedge, numbers, growth, residual, moving, onClose }
                 x={Math.max(0, b.w / 2 - 15)} width={Math.min(30, b.w)}
               />
               <text className="tag-number" x={b.w / 2} y={plot + 25}>{numbers[b.id]}</text>
-              {!narrow && b.w > 26 && (
+              {b.w > 26 && (
                 <text className="bar-value" x={b.w / 2} y={plot + 48}>{whole(b.cover)}</text>
               )}
             </g>
