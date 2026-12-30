@@ -1,0 +1,5 @@
+node_modules/
+dist/
+
+# Some global ignore files leave out lib/.
+!src/lib/
